@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { BookOpen, ChevronDown, Compass, LogIn, Menu, MessageSquare, SunMoon, Trophy, Type, User, X } from "lucide-react";
 import { AgeLevel, useAppStore } from "@/lib/store";
 import { playSound } from "@/lib/sound";
+import { apiUrl } from "@/lib/api";
 
 const navLinks = [
   { href: "/", label: "Início", icon: Compass },
@@ -23,7 +24,7 @@ export default function Navbar() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/auth", { signal: controller.signal })
+    fetch(apiUrl("/auth/me"), { credentials: "include", signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error("Falha ao consultar sessão");
         return response.json();
@@ -39,7 +40,7 @@ export default function Navbar() {
 
   async function logout() {
     try {
-      const response = await fetch("/api/auth", { method: "DELETE" });
+      const response = await fetch(apiUrl("/auth/session"), { method: "DELETE", credentials: "include" });
       if (!response.ok) throw new Error("Falha ao encerrar sessão");
       setUser(null);
       playSound("click");

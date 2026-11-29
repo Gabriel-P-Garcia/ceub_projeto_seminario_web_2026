@@ -59,9 +59,10 @@ O **DinoPédia** resolve a carência de plataformas integradas e acessíveis que
 - **Dashboard de Saúde e SLAs:** Monitoramento de latência (<300ms SLA), disponibilidade (99.9%), e conformidade RTO (&lt;1h) / RPO (&lt;15min).
 
 ### 2.8 Autenticação de Usuários
-- Cadastro e login em `/login` com nome, e-mail e senha.
-- Senhas protegidas com `scrypt` e sessões persistidas no SQLite por sete dias.
-- Cookie de sessão `httpOnly`, com suporte a login, consulta de sessão e logout pela rota `/api/auth`.
+- Cadastro e login em `/login`, atendidos pela API NestJS com JWT em cookie `httpOnly`.
+- Senhas protegidas com `scrypt`; sessões JWT expiram em sete dias e são revogadas no logout.
+- O JWT não é exposto ao JavaScript do navegador e é validado contra a sessão persistida no Prisma.
+- A API valida a origem das requisições com cookies, restringe CORS às origens configuradas e valida os dados de entrada.
 
 ### 2.9 Interface e Acessibilidade
 - Navegação simplificada com os módulos principais: Início, Catálogo, Quizzes e Fórum.
@@ -81,8 +82,11 @@ O **DinoPédia** resolve a carência de plataformas integradas e acessíveis que
 | **Estilização & UI** | Tailwind CSS v4 + Lucide Icons | Design moderno, responsivo e temático de museu |
 | **Acessibilidade** | WCAG 2.1 AA Compliant | Alto contraste, escalonamento de fontes e TTS |
 | **Banco Relacional** | SQLite | Persistência local rápida de táxons e discussões |
+| **Backend / REST** | NestJS + TypeScript | API independente em `/api/v1` |
 | **ORM / Migrations** | Prisma ORM 6.4 | Modelagem tipada, migrations e seeds |
-| **Autenticação** | Node.js Crypto + cookies HTTP | Senhas com scrypt e sessões persistidas |
+| **Documentação da API** | Swagger / OpenAPI | Interface em `/docs` |
+| **Autenticação** | JWT + cookies HTTP | Hash de senha `scrypt`, cookie `httpOnly` e expiração |
+| **Segurança** | Helmet, CORS restrito e validação | Cabeçalhos, origem, DTOs e consultas parametrizadas pelo Prisma |
 | **Protocolos de API** | REST + GraphQL Schema Engine | Endpoints flexíveis para consulta filogenética |
 | **Integração Externa** | PBDB REST API | Ocorrências paleobiológicas em tempo real |
 | **Monitoramento** | `/api/healthz` e `/api/readyz` | Checagem de disponibilidade compatível com Prometheus |
@@ -94,13 +98,21 @@ O **DinoPédia** resolve a carência de plataformas integradas e acessíveis que
 ```
 ceub_projeto_seminario_web_2026/
 ├── .env.example            # Configuração padrão do SQLite
+├── backend/
+│   ├── src/
+│   │   ├── auth/            # Cadastro, login, JWT e cookie seguro
+│   │   ├── prisma/          # Serviço Prisma compartilhado
+│   │   ├── security/        # Validação da origem das requisições
+│   │   ├── species/         # Endpoints REST de espécies
+│   │   └── main.ts          # CORS, Helmet, validação e Swagger
+│   └── tsconfig.json
 ├── prisma/
-│   ├── schema.prisma        # Modelagem de dados (Species, ForumTopic, QuizQuestion, etc.)
+│   ├── schema.prisma        # Modelagem Prisma com tabelas tbl_00x
+│   ├── migrations/          # Baseline e renomeação das tabelas
 │   └── seed.ts              # Povoamento inicial com espécies brasileiras e mundiais
 ├── src/
 │   ├── app/
 │   │   ├── api/
-│   │   │   ├── auth/       # Cadastro, login, sessão e logout
 │   │   │   ├── ai-explain/  # Gerador adaptativo por IA (Infantil, Escolar, Acadêmico)
 │   │   │   ├── forum/       # API do fórum moderado RBAC
 │   │   │   ├── graphql/     # Endpoint GraphQL de dados taxonômicos
@@ -169,24 +181,40 @@ ceub_projeto_seminario_web_2026/
    npm install
    ```
 
-4. **Configurar o banco SQLite:**
+4. **Configurar o banco SQLite e o backend:**
    ```bash
    # PowerShell
    Copy-Item .env.example .env
    ```
-   O servidor também usa `file:./dev.db` automaticamente quando `DATABASE_URL` não estiver definida.
-
-5. **Sincronizar o Banco de Dados SQLite e Rodar o Seed:**
+   Gere um segredo JWT localmente e preencha `JWT_SECRET` no `.env`:
    ```bash
-   npm run db:push
+   openssl rand -base64 48
+   ```
+   `FRONTEND_ORIGINS` aceita uma lista de origens exatas separadas por vírgula; inclua a origem da API se for testar operações pelo Swagger. Em produção, use HTTPS e configure os domínios reais; não reutilize o segredo de exemplo.
+
+5. **Aplicar as migrations e rodar o seed:**
+   Para um banco novo:
+   ```bash
+   npm run db:migrate:deploy
+   ```
+   Para o banco existente, faça backup e marque o baseline já existente antes de aplicar a migration de renomeação:
+   ```bash
+   npx prisma migrate resolve --applied 20261126190000_initial_schema
+   npm run db:migrate:deploy
+   ```
+   Depois, em ambos os casos, rode o seed:
+   ```bash
    npm run db:seed
    ```
 
-6. **Iniciar o Servidor de Desenvolvimento:**
+6. **Iniciar frontend e backend em terminais separados:**
    ```bash
    npm run dev
    ```
-   Acesse a aplicação no navegador em: **`http://localhost:3000`**.
+   ```bash
+   npm run backend:dev
+   ```
+   Acesse o frontend em **`http://localhost:3000`**. O NestJS escuta em `http://localhost:3001`.
 
 > **Nota sobre PowerShell no Windows:**  
 > Caso o PowerShell bloqueie a execução de scripts do `npm` (`PSSecurityException`), execute pelo **CMD** ou habilite a política no PowerShell do seu usuário:  
@@ -204,11 +232,17 @@ ceub_projeto_seminario_web_2026/
 ## 6. Endpoints de Teste e Validação
 
 - **Catálogo REST:** `http://localhost:3000/api/species`
-- **Autenticação:** `http://localhost:3000/api/auth`
+- **API REST NestJS:** `http://localhost:3001/api/v1/species`
+- **Swagger / OpenAPI:** `http://localhost:3001/docs`
+- **Autenticação:** `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me` e `DELETE /api/v1/auth/session`
 - **GraphQL Schema:** `http://localhost:3000/api/graphql`
 - **Sincronizador PBDB:** `http://localhost:3000/api/pbdb`
 - **Health Check (SLA <300ms):** `http://localhost:3000/api/healthz`
 - **Readiness Check:** `http://localhost:3000/api/readyz`
+
+O frontend usa `NEXT_PUBLIC_API_URL` (padrão local: `http://localhost:3001/api/v1`) e envia cookies com `credentials: "include"`. Em produção, configure CORS apenas para origens confiáveis e sirva frontend e API por HTTPS.
+
+O JWT é assinado para autenticação; não deve ser usado para armazenar dados secretos. O SQLite não fornece criptografia de dados em repouso por padrão. Para dados sensíveis em produção, use armazenamento criptografado e mantenha chaves/segredos fora do repositório.
 
 ---
 

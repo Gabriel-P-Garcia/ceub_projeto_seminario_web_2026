@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, LogIn, UserPlus } from "lucide-react";
+import { apiUrl } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,14 +20,16 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      const response = await fetch("/api/auth", {
+      const response = await fetch(apiUrl(isRegistering ? "/auth/register" : "/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: isRegistering ? "register" : "login", name, email, password }),
+        credentials: "include",
+        body: JSON.stringify(isRegistering ? { name, email, password } : { email, password }),
       });
       const result = await response.json();
       if (!response.ok) {
-        setError(result.error ?? "Não foi possível concluir o acesso.");
+        const validationMessage = Array.isArray(result.message) ? result.message.join(" ") : result.message;
+        setError(result.error ?? validationMessage ?? "Não foi possível concluir o acesso.");
         return;
       }
       router.push("/");
@@ -67,7 +70,7 @@ export default function LoginPage() {
           </label>
           <label className="block text-sm text-purple-200">
             Senha
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={6} className="mt-1 w-full rounded-xl border border-[#59107b] bg-[#0d0118] px-3 py-2.5 text-white outline-none focus:border-[#f43f9e]" />
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={isRegistering ? 12 : 1} maxLength={128} className="mt-1 w-full rounded-xl border border-[#59107b] bg-[#0d0118] px-3 py-2.5 text-white outline-none focus:border-[#f43f9e]" />
           </label>
           {error && <p className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">{error}</p>}
           <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#be007a] to-[#7f0657] px-4 py-3 font-semibold text-white transition hover:from-[#d8008b] disabled:cursor-not-allowed disabled:opacity-60">

@@ -7,32 +7,51 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "backend:dev": "npm run backend:build && npm run backend:start",
+    "backend:build": "tsc -p backend/tsconfig.json",
+    "backend:start": "node backend/dist/main.js",
     "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts"
   },
   "engines": {
     "node": ">=20.0.0"
   },
   "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/jwt": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/swagger": "^11.0.0",
     "@prisma/client": "6.4.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@types/canvas-confetti": "^1.9.0",
     "@types/three": "^0.187.0",
     "canvas-confetti": "^1.9.4",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.2",
     "clsx": "^2.1.1",
+    "cookie-parser": "^1.4.7",
     "graphql": "^17.1.0",
+    "helmet": "^8.1.0",
     "lucide-react": "^1.76.0",
     "next": "16.4.6",
     "prisma": "6.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
     "tailwind-merge": "^3.7.0",
     "three": "^0.187.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/express": "^5.0.1",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -41,5 +60,11 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
+  },
+  "allowScripts": {
+    "@prisma/client@6.4.0": true,
+    "@prisma/engines@6.4.0": true,
+    "esbuild@0.28.2": true,
+    "prisma@6.4.0": true
   }
 }
