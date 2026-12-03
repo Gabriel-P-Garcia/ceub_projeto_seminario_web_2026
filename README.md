@@ -207,14 +207,11 @@ ceub_projeto_seminario_web_2026/
    npm run db:seed
    ```
 
-6. **Iniciar frontend e backend em terminais separados:**
+6. **Iniciar frontend e backend:**
    ```bash
    npm run dev
    ```
-   ```bash
-   npm run backend:dev
-   ```
-   Acesse o frontend em **`http://localhost:3000`**. O NestJS escuta em `http://localhost:3001`.
+   Esse comando compila e inicia a API NestJS e o frontend Next.js juntos. Acesse **`http://localhost:3000`**; a API escuta em `http://localhost:3001`. Sem um arquivo `.env`, o modo local usa o banco SQLite padrão e gera um segredo JWT temporário, válido apenas até encerrar o processo. Para manter sessões entre execuções, configure o `.env` conforme o passo 4.
 
 > **Nota sobre PowerShell no Windows:**  
 > Caso o PowerShell bloqueie a execução de scripts do `npm` (`PSSecurityException`), execute pelo **CMD** ou habilite a política no PowerShell do seu usuário:  
