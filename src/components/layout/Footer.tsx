@@ -42,7 +42,7 @@ export default function Footer() {
           <ul className="space-y-1 text-purple-200">
             <li>• Next.js com TypeScript & Turbopack</li>
             <li>• Three.js / React Three Fiber (R3F)</li>
-            <li>• SQLite com Prisma ORM 6.4</li>
+            <li>• Supabase PostgreSQL com Prisma ORM 6.4</li>
             <li>• Zustand & Tailwind CSS (Paleta CEUB)</li>
             <li>• REST API & GraphQL Schema Engine</li>
             <li>• Paleobiology Database (PBDB) Sync</li>

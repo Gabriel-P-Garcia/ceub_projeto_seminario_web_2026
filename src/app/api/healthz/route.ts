@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 export async function GET() {
   const startTime = performance.now();
   try {
-    // Verificação de conexão com o banco relacional SQLite
+    // Verificação de conexão com o PostgreSQL hospedado no Supabase
     await prisma.$queryRaw`SELECT 1`;
     const latency = Math.round(performance.now() - startTime);
 

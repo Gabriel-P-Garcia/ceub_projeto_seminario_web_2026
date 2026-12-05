@@ -392,7 +392,7 @@ export default function CuradoriaPage() {
               disabled={submittingSpecies}
               className="bg-[#be007a] hover:bg-[#d8008b] disabled:opacity-50 text-white font-bold text-xs px-6 py-3 rounded-xl transition shadow-lg shadow-[#be007a]/30"
             >
-              {submittingSpecies ? "Cadastrando no SQLite..." : "Salvar Espécie na DinoPédia"}
+              {submittingSpecies ? "Cadastrando no banco de dados..." : "Salvar Espécie na DinoPédia"}
             </button>
           </div>
         </form>
@@ -505,7 +505,7 @@ export default function CuradoriaPage() {
               <div className="text-xs space-y-1 text-purple-200">
                 <p>• RTO (Recovery Time Objective): <strong>&lt; 1 hora</strong></p>
                 <p>• RPO (Recovery Point Objective): <strong>&lt; 15 minutos</strong></p>
-                <p>• Retenção Diária: <strong>30 dias (SQLite + S3)</strong></p>
+                <p>• Backups: <strong>Conforme plano Supabase</strong></p>
               </div>
             </div>
           </div>

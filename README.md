@@ -25,7 +25,7 @@ O **DinoPédia** resolve a carência de plataformas integradas e acessíveis que
   - **Infantil (6 a 10 anos):** Analogias cotidianas (ex: *"tamanho de 3 ônibus empilhados"*), foco lúdico e entusiasmo didático.
   - **Curioso / Escolar (11 a 17 anos):** Ecologia, papel trófico, adaptações anatômicas e contexto temporal geológico.
   - **Científico / Acadêmico (Ensino Superior):** Cladística, sinapomorfias osteológicas, holótipos, fenestras cranianas, matriz filogenética e estratigrafia formal.
-- **Suporte Nativo a Triplas no Banco de Dados:** Campos `desc_infantil`, `desc_escolar` e `desc_academica` persistidos no SQLite via Prisma ORM.
+- **Suporte Nativo a Triplas no Banco de Dados:** Campos `desc_infantil`, `desc_escolar` e `desc_academica` persistidos no PostgreSQL do Supabase via Prisma ORM.
 - **Paleo-IA Integrada:** Gerador dinâmico de explicações para dúvidas livres com minidicionário paleontológico adaptado.
 
 ### 2.3 Laboratório Anatômico 3D (ADR-001)
@@ -81,7 +81,7 @@ O **DinoPédia** resolve a carência de plataformas integradas e acessíveis que
 | **Gerenciamento de Estado** | Zustand | Estado reativo de faixa etária, 3D e gamificação |
 | **Estilização & UI** | Tailwind CSS v4 + Lucide Icons | Design moderno, responsivo e temático de museu |
 | **Acessibilidade** | WCAG 2.1 AA Compliant | Alto contraste, escalonamento de fontes e TTS |
-| **Banco Relacional** | SQLite | Persistência local rápida de táxons e discussões |
+| **Banco Relacional** | Supabase PostgreSQL | Persistência gerenciada de táxons, discussões e contas |
 | **Backend / REST** | NestJS + TypeScript | API independente em `/api/v1` |
 | **ORM / Migrations** | Prisma ORM 6.4 | Modelagem tipada, migrations e seeds |
 | **Documentação da API** | Swagger / OpenAPI | Interface em `/docs` |
@@ -97,7 +97,7 @@ O **DinoPédia** resolve a carência de plataformas integradas e acessíveis que
 
 ```
 ceub_projeto_seminario_web_2026/
-├── .env.example            # Configuração padrão do SQLite
+├── .env.example            # URLs de conexão do Supabase e configuração do backend
 ├── backend/
 │   ├── src/
 │   │   ├── auth/            # Cadastro, login, JWT e cookie seguro
@@ -138,7 +138,7 @@ ceub_projeto_seminario_web_2026/
 │   │   └── layout/          # Navbar, Footer e ClientShell de acessibilidade
 │   └── lib/
 │       ├── auth.ts         # Hash de senha e gerenciamento de sessões
-│       ├── prisma.ts        # Singleton de conexão SQLite
+│       ├── prisma.ts        # Singleton de conexão com Supabase PostgreSQL
 │       ├── sound.ts         # Sintetizador Web Audio API e TTS
 │       └── store.ts         # Store Zustand unificada
 └── package.json
@@ -181,31 +181,28 @@ ceub_projeto_seminario_web_2026/
    npm install
    ```
 
-4. **Configurar o banco SQLite e o backend:**
+4. **Configurar o Supabase e o backend:**
    ```bash
    # PowerShell
    Copy-Item .env.example .env
    ```
+   No painel do Supabase, abra **Project Settings → Database** e configure:
+   - `DATABASE_URL` com a URL do **transaction pooler** (porta `6543`), incluindo `pgbouncer=true` e `connection_limit=1`.
+   - `DIRECT_URL` com a URL de conexão direta (porta `5432`) ou do **session pooler** (porta `5432`), para migrations e ferramentas Prisma.
+
+   Substitua os valores de exemplo pelas URLs do seu projeto. Se a senha tiver caracteres especiais, faça URL-encode antes de inseri-la. Não compartilhe nem versione o arquivo `.env`.
    Gere um segredo JWT localmente e preencha `JWT_SECRET` no `.env`:
    ```bash
    openssl rand -base64 48
    ```
    `FRONTEND_ORIGINS` aceita uma lista de origens exatas separadas por vírgula; inclua a origem da API se for testar operações pelo Swagger. Em produção, use HTTPS e configure os domínios reais; não reutilize o segredo de exemplo.
 
-5. **Aplicar as migrations e rodar o seed:**
-   Para um banco novo:
+5. **Criar as tabelas no Supabase e rodar o seed:**
    ```bash
    npm run db:migrate:deploy
-   ```
-   Para o banco existente, faça backup e marque o baseline já existente antes de aplicar a migration de renomeação:
-   ```bash
-   npx prisma migrate resolve --applied 20261126190000_initial_schema
-   npm run db:migrate:deploy
-   ```
-   Depois, em ambos os casos, rode o seed:
-   ```bash
    npm run db:seed
    ```
+   O seed cadastra os dados iniciais de espécies, quizzes e fórum. Dados existentes no arquivo local `prisma/dev.db` não são transferidos automaticamente; exporte-os e importe-os para o Supabase separadamente, se necessário.
 
 6. **Iniciar frontend e backend em terminais separados:**
    ```bash
@@ -242,7 +239,7 @@ ceub_projeto_seminario_web_2026/
 
 O frontend usa `NEXT_PUBLIC_API_URL` (padrão local: `http://localhost:3001/api/v1`) e envia cookies com `credentials: "include"`. Em produção, configure CORS apenas para origens confiáveis e sirva frontend e API por HTTPS.
 
-O JWT é assinado para autenticação; não deve ser usado para armazenar dados secretos. O SQLite não fornece criptografia de dados em repouso por padrão. Para dados sensíveis em produção, use armazenamento criptografado e mantenha chaves/segredos fora do repositório.
+O JWT é assinado para autenticação e não deve ser usado para armazenar dados secretos. Mantenha as URLs do Supabase, senhas e demais segredos fora do repositório; use HTTPS e as opções de criptografia e backup disponibilizadas pelo plano Supabase.
 
 ---
 
