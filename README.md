@@ -190,7 +190,7 @@ ceub_projeto_seminario_web_2026/
    - `DATABASE_URL` com a URL do **transaction pooler** (porta `6543`), incluindo `pgbouncer=true` e `connection_limit=1`.
    - `DIRECT_URL` com a URL de conexão direta (porta `5432`) ou do **session pooler** (porta `5432`), para migrations e ferramentas Prisma.
 
-   Substitua os valores de exemplo pelas URLs do seu projeto. Se a senha tiver caracteres especiais, faça URL-encode antes de inseri-la. Não compartilhe nem versione o arquivo `.env`.
+   Substitua `PASSWORD_URL_ENCODED` pela senha do banco (codifique caracteres especiais). Não compartilhe nem versione o arquivo `.env`.
    Gere um segredo JWT localmente e preencha `JWT_SECRET` no `.env`:
    ```bash
    openssl rand -base64 48
@@ -202,13 +202,13 @@ ceub_projeto_seminario_web_2026/
    npm run db:migrate:deploy
    npm run db:seed
    ```
-   O seed cadastra os dados iniciais de espécies, quizzes e fórum. Dados existentes no arquivo local `prisma/dev.db` não são transferidos automaticamente; exporte-os e importe-os para o Supabase separadamente, se necessário.
+   O projeto usa migrations do Prisma em `prisma/migrations`; não misture com `supabase migration new` ou `supabase db push`. O seed deve ser executado apenas uma vez em um banco novo: ele limpa e recria espécies, quizzes, tópicos, posts e logs. Dados existentes no arquivo local `prisma/dev.db` não são transferidos automaticamente.
 
 6. **Iniciar frontend e backend:**
    ```bash
    npm run dev
    ```
-   Esse comando compila e inicia a API NestJS e o frontend Next.js juntos. Acesse **`http://localhost:3000`**; a API escuta em `http://localhost:3001`. Sem um arquivo `.env`, o modo local usa o banco SQLite padrão e gera um segredo JWT temporário, válido apenas até encerrar o processo. Para manter sessões entre execuções, configure o `.env` conforme o passo 4.
+   Esse comando compila e inicia a API NestJS e o frontend Next.js juntos. Acesse **`http://localhost:3000`**; a API escuta em `http://localhost:3001`. Configure o `.env` conforme o passo 4 antes de iniciar, pois o projeto usa PostgreSQL no Supabase e não cria mais um banco SQLite de fallback.
 
 > **Nota sobre PowerShell no Windows:**  
 > Caso o PowerShell bloqueie a execução de scripts do `npm` (`PSSecurityException`), execute pelo **CMD** ou habilite a política no PowerShell do seu usuário:  
@@ -236,16 +236,22 @@ ceub_projeto_seminario_web_2026/
 
 O frontend chama `/api/v1` no próprio domínio; o Route Handler em `src/app/api/v1/[...path]/route.ts` encaminha a solicitação para `API_SERVER_URL`. Em desenvolvimento, o padrão é `http://localhost:3001`. Isso mantém o cookie de sessão no domínio do frontend e evita depender de cookies de terceiros.
 
-### Deploy na Vercel com API hospedada separadamente
+### Deploy no Render com Supabase
 
-A Vercel publica o frontend Next.js, mas não inicia automaticamente o serviço NestJS deste projeto. Publique o backend em um serviço Node separado (por exemplo, Render) e configure:
+Como o projeto tem frontend Next.js e API NestJS, crie dois **Web Services** no Render, ambos a partir do mesmo repositório e com diretório raiz `.`:
 
-- **Backend:** build `npm ci && npx prisma generate && npm run backend:build`; start `npx prisma migrate deploy && npm run backend:start`.
-- **Banco:** configure `DATABASE_URL` para um SQLite em disco persistente (por exemplo, `file:/var/data/dev.db` com volume montado em `/var/data`). O disco local efêmero do serviço não deve ser usado para os dados de produção.
-- **Backend:** configure `JWT_SECRET` com pelo menos 32 caracteres aleatórios e `FRONTEND_ORIGINS` com a origem exata do frontend Vercel, sem caminho ou barra final.
-- **Vercel:** configure `API_SERVER_URL` com a origem pública do backend, por exemplo `https://dinopedia-api.onrender.com`, sem `/api/v1`. Depois, faça um novo deploy para aplicar a variável.
+1. **API NestJS**
+   - Build: `npm ci && npx prisma generate && npm run backend:build`
+   - Start: `npm run db:migrate:deploy && npm run backend:start`
+   - Variáveis: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET` e `FRONTEND_ORIGINS` (origem HTTPS do frontend).
+2. **Frontend Next.js**
+   - Build: `npm ci && npx prisma generate && npm run build`
+   - Start: `npm run start`
+   - Variáveis: `DATABASE_URL`, `DIRECT_URL` e `API_SERVER_URL` (origem HTTPS da API, sem `/api/v1`).
 
-O endpoint informado (`https://dinopedia02-k4jbv4xwd-gg-6737.vercel.app`) é a origem do frontend; não o use como `API_SERVER_URL`. A API precisa ter sua própria URL pública e permanecer ativa. Sirva ambos por HTTPS e restrinja `FRONTEND_ORIGINS` às origens confiáveis.
+Configure as URLs do Supabase em ambos os serviços, pois as rotas do Next.js também consultam o banco. O Render fornece `PORT` automaticamente. Depois do primeiro deploy e da criação das tabelas, execute `npm run db:seed` uma única vez com as variáveis do banco configuradas. Não inclua o seed no build, pois ele limpa e recria dados de conteúdo.
+
+O Route Handler do frontend encaminha `/api/v1` para `API_SERVER_URL`, mantendo a sessão no domínio do frontend. Restrinja `FRONTEND_ORIGINS` às origens confiáveis e sirva os dois serviços por HTTPS.
 
 O JWT é assinado para autenticação e não deve ser usado para armazenar dados secretos. Mantenha as URLs do Supabase, senhas e demais segredos fora do repositório; use HTTPS e as opções de criptografia e backup disponibilizadas pelo plano Supabase.
 

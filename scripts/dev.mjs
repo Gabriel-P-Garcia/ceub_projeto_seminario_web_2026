@@ -15,10 +15,9 @@ if (backendBuild.error) throw backendBuild.error;
 if (backendBuild.status !== 0) process.exit(backendBuild.status ?? 1);
 
 const backendEnv = { ...process.env };
+backendEnv.JWT_SECRET ||= randomBytes(48).toString("base64");
 if (!existsSync(join(rootDir, ".env"))) {
-  backendEnv.DATABASE_URL ??= "file:./dev.db";
   backendEnv.FRONTEND_ORIGINS ??= "http://localhost:3000,http://localhost:3001";
-  backendEnv.JWT_SECRET ??= randomBytes(48).toString("base64");
 }
 
 const api = spawn(
