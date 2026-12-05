@@ -204,14 +204,11 @@ ceub_projeto_seminario_web_2026/
    ```
    O seed cadastra os dados iniciais de espécies, quizzes e fórum. Dados existentes no arquivo local `prisma/dev.db` não são transferidos automaticamente; exporte-os e importe-os para o Supabase separadamente, se necessário.
 
-6. **Iniciar frontend e backend em terminais separados:**
+6. **Iniciar frontend e backend:**
    ```bash
    npm run dev
    ```
-   ```bash
-   npm run backend:dev
-   ```
-   Acesse o frontend em **`http://localhost:3000`**. O NestJS escuta em `http://localhost:3001`.
+   Esse comando compila e inicia a API NestJS e o frontend Next.js juntos. Acesse **`http://localhost:3000`**; a API escuta em `http://localhost:3001`. Sem um arquivo `.env`, o modo local usa o banco SQLite padrão e gera um segredo JWT temporário, válido apenas até encerrar o processo. Para manter sessões entre execuções, configure o `.env` conforme o passo 4.
 
 > **Nota sobre PowerShell no Windows:**  
 > Caso o PowerShell bloqueie a execução de scripts do `npm` (`PSSecurityException`), execute pelo **CMD** ou habilite a política no PowerShell do seu usuário:  
@@ -237,7 +234,18 @@ ceub_projeto_seminario_web_2026/
 - **Health Check (SLA <300ms):** `http://localhost:3000/api/healthz`
 - **Readiness Check:** `http://localhost:3000/api/readyz`
 
-O frontend usa `NEXT_PUBLIC_API_URL` (padrão local: `http://localhost:3001/api/v1`) e envia cookies com `credentials: "include"`. Em produção, configure CORS apenas para origens confiáveis e sirva frontend e API por HTTPS.
+O frontend chama `/api/v1` no próprio domínio; o Route Handler em `src/app/api/v1/[...path]/route.ts` encaminha a solicitação para `API_SERVER_URL`. Em desenvolvimento, o padrão é `http://localhost:3001`. Isso mantém o cookie de sessão no domínio do frontend e evita depender de cookies de terceiros.
+
+### Deploy na Vercel com API hospedada separadamente
+
+A Vercel publica o frontend Next.js, mas não inicia automaticamente o serviço NestJS deste projeto. Publique o backend em um serviço Node separado (por exemplo, Render) e configure:
+
+- **Backend:** build `npm ci && npx prisma generate && npm run backend:build`; start `npx prisma migrate deploy && npm run backend:start`.
+- **Banco:** configure `DATABASE_URL` para um SQLite em disco persistente (por exemplo, `file:/var/data/dev.db` com volume montado em `/var/data`). O disco local efêmero do serviço não deve ser usado para os dados de produção.
+- **Backend:** configure `JWT_SECRET` com pelo menos 32 caracteres aleatórios e `FRONTEND_ORIGINS` com a origem exata do frontend Vercel, sem caminho ou barra final.
+- **Vercel:** configure `API_SERVER_URL` com a origem pública do backend, por exemplo `https://dinopedia-api.onrender.com`, sem `/api/v1`. Depois, faça um novo deploy para aplicar a variável.
+
+O endpoint informado (`https://dinopedia02-k4jbv4xwd-gg-6737.vercel.app`) é a origem do frontend; não o use como `API_SERVER_URL`. A API precisa ter sua própria URL pública e permanecer ativa. Sirva ambos por HTTPS e restrinja `FRONTEND_ORIGINS` às origens confiáveis.
 
 O JWT é assinado para autenticação e não deve ser usado para armazenar dados secretos. Mantenha as URLs do Supabase, senhas e demais segredos fora do repositório; use HTTPS e as opções de criptografia e backup disponibilizadas pelo plano Supabase.
 
