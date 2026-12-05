@@ -21,7 +21,6 @@ async function proxy(request: Request, { params }: RouteContext) {
     apiServerUrl,
   );
   const headers = new Headers(request.headers);
-  headers.set("origin", requestUrl.origin);
   headers.delete("host");
   headers.delete("content-length");
 
